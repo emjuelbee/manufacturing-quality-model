@@ -1,0 +1,15 @@
+Best Model: Logistic Regression
+==================================================
+ROC-AUC : 0.6851
+F1 Score: 0.7363
+CV-AUC  : 0.6579 ± 0.0210
+
+Classification Report:
+              precision    recall  f1-score   support
+
+      Defect       0.33      0.63      0.43        87
+        Pass       0.86      0.64      0.74       313
+
+    accuracy                           0.64       400
+   macro avg       0.60      0.64      0.58       400
+weighted avg       0.75      0.64      0.67       400
