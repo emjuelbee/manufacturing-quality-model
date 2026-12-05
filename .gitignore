@@ -1,0 +1,12 @@
+# Windows download markers
+*:Zone.Identifier
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Environments
+.venv/
+venv/
+.env
