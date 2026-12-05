@@ -17,23 +17,23 @@ The dataset is synthetic but reflects realistic distributions and causal relatio
 
 ## Key Results
 
-Trained on 1,600 samples and evaluated on 400 held-out samples (87 defects, 313 passes).
+Trained on 1,600 samples and evaluated on 400 held-out samples (87 defects, 313 passes). Results produced with scikit-learn 1.9; tree-based results may vary slightly across versions.
 
 ![Model comparison](outputs/model_comparison.png)
 
 | Model | ROC-AUC | Accuracy | Defects caught (of 87) |
 |---|---|---|---|
 | **Logistic Regression** | **0.685** | 0.64 | **55 (63%)** |
-| Random Forest | 0.678 | 0.74 | 26 (30%) |
-| Gradient Boosting | 0.645 | 0.78 | 10 (11%) |
+| Random Forest | 0.673 | 0.69 | 46 (53%) |
+| Gradient Boosting | 0.638 | 0.78 | 11 (13%) |
 
 ### The takeaway: accuracy is the wrong measure for defects
 
-Gradient Boosting has the highest accuracy, but it achieves it by predicting "pass" almost every time — it catches only 10 of 87 defects. Logistic Regression has the lowest accuracy but catches more than five times as many defects. In quality work, a missed defect that ships to a customer usually costs far more than a false alarm that triggers an extra inspection, so **defect recall is the metric that matters**, and the simplest model wins.
+Gradient Boosting has the highest accuracy, but it achieves it by predicting "pass" almost every time — it catches only 11 of 87 defects. Logistic Regression has the lowest accuracy but catches 55, five times as many, and Random Forest catches 46. The difference is class weighting: both of those models use `class_weight='balanced'`, and Gradient Boosting does not. In quality work, a missed defect that ships to a customer usually costs far more than a false alarm that triggers an extra inspection, so **defect recall is the metric that matters**, and the simplest model wins.
 
 ![Confusion matrices](outputs/confusion_matrices.png)
 
-The modest AUC (~0.68) is also realistic: with noisy process data, no single model separates good and bad product cleanly. The value is in prioritizing inspection and investigation, not in replacing them.
+The modest AUC (0.64–0.69) is also realistic: with noisy process data, no single model separates good and bad product cleanly. The value is in prioritizing inspection and investigation, not in replacing them.
 
 ### What drives defects
 
@@ -43,7 +43,7 @@ Both tree-based models rank **green density** as the strongest driver, followed 
 
 ### Next steps
 
-- Use class weighting or threshold tuning to raise defect recall in the tree-based models
+- Add sample weighting to Gradient Boosting and tune decision thresholds to raise defect recall
 - Add SHAP explanations so each flagged piece shows *why* it was flagged
 - Track model performance over time to confirm improvements are sustained
 
@@ -124,5 +124,5 @@ Or open `notebooks/quality_prediction.ipynb` in Jupyter for the complete end-to-
 
 ## Author
 
-Melanie Bryant  
+Melanie Bryant
 [linkedin.com/in/melanie-bryant-b59740190](https://www.linkedin.com/in/melanie-bryant-b59740190)
