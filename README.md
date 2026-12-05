@@ -1,33 +1,51 @@
 # Manufacturing Quality Prediction
 
-Predicting product pass/fail outcomes from bake furnace process variables using supervised machine learning.
+Predicting which electrodes will fail quality inspection from bake furnace process variables, so likely rejects can be flagged before they leave the furnace.
 
 ---
 
-## Overview
+## Why it matters
 
-In high-temperature manufacturing, product quality is influenced by dozens of interacting process variables — temperature profiles, material properties, equipment state, and environmental conditions. Catching defects *before* they leave the furnace requires understanding which variables matter most and how they interact.
+In high-temperature manufacturing, product quality depends on dozens of interacting process variables: temperature profiles, material properties, equipment wear, and environmental conditions. A defect found at final inspection has already consumed the full cost of the bake cycle. A model that flags likely rejects earlier gives quality and process engineers two things:
 
-This project builds and evaluates a classification pipeline that predicts whether an electrode will pass quality inspection based on eight process variables recorded during the bake cycle. The dataset is synthetic but reflects realistic distributions and causal relationships from an industrial graphite electrode manufacturing context.
+1. **Where to look first** — a ranked view of which process variables drive defects, to focus root cause analysis.
+2. **An early warning** — a risk score for each piece, so high-risk product can be held for inspection or the process adjusted.
+
+The dataset is synthetic but reflects realistic distributions and causal relationships from an industrial graphite electrode manufacturing context.
 
 ---
 
-## Project Structure
+## Key Results
 
-```
-manufacturing-quality-model/
-├── data/
-│   └── manufacturing_process_data.csv   # Generated synthetic dataset
-├── notebooks/
-│   └── quality_prediction.ipynb         # Full walkthrough with narrative
-├── scripts/
-│   ├── generate_data.py                 # Synthetic data generator
-│   ├── eda.py                           # Exploratory data analysis + plots
-│   └── train.py                         # Model training & evaluation
-├── outputs/                             # Generated plots and reports
-├── requirements.txt
-└── README.md
-```
+Trained on 1,600 samples and evaluated on 400 held-out samples (87 defects, 313 passes).
+
+![Model comparison](outputs/model_comparison.png)
+
+| Model | ROC-AUC | Accuracy | Defects caught (of 87) |
+|---|---|---|---|
+| **Logistic Regression** | **0.685** | 0.64 | **55 (63%)** |
+| Random Forest | 0.678 | 0.74 | 26 (30%) |
+| Gradient Boosting | 0.645 | 0.78 | 10 (11%) |
+
+### The takeaway: accuracy is the wrong measure for defects
+
+Gradient Boosting has the highest accuracy, but it achieves it by predicting "pass" almost every time — it catches only 10 of 87 defects. Logistic Regression has the lowest accuracy but catches more than five times as many defects. In quality work, a missed defect that ships to a customer usually costs far more than a false alarm that triggers an extra inspection, so **defect recall is the metric that matters**, and the simplest model wins.
+
+![Confusion matrices](outputs/confusion_matrices.png)
+
+The modest AUC (~0.68) is also realistic: with noisy process data, no single model separates good and bad product cleanly. The value is in prioritizing inspection and investigation, not in replacing them.
+
+### What drives defects
+
+![Feature importance](outputs/feature_importance.png)
+
+Both tree-based models rank **green density** as the strongest driver, followed by **ramp rate** and **cycle number** (an equipment-wear proxy). Electrode diameter has little effect. These are the first variables to tighten control limits on or investigate when defect rates rise.
+
+### Next steps
+
+- Use class weighting or threshold tuning to raise defect recall in the tree-based models
+- Add SHAP explanations so each flagged piece shows *why* it was flagged
+- Track model performance over time to confirm improvements are sustained
 
 ---
 
@@ -50,92 +68,57 @@ manufacturing-quality-model/
 
 ## Models
 
-Three classifiers are trained and compared:
-
 | Model | Description |
 |---|---|
 | Logistic Regression | Linear baseline; interpretable coefficients |
 | Random Forest | Ensemble of decision trees; robust to nonlinearity |
-| Gradient Boosting | Sequential boosting; typically highest performance |
+| Gradient Boosting | Sequential boosting |
 
-All models are wrapped in scikit-learn `Pipeline` objects with `StandardScaler` preprocessing.
+All models are wrapped in scikit-learn `Pipeline` objects with `StandardScaler` preprocessing and evaluated with 5-fold cross-validation.
+
+---
+
+## Project Structure
+
+```
+manufacturing-quality-model/
+├── data/
+│   └── manufacturing_process_data.csv   # Generated synthetic dataset
+├── notebooks/
+│   └── quality_prediction.ipynb         # Full walkthrough with narrative
+├── scripts/
+│   ├── generate_data.py                 # Synthetic data generator
+│   ├── eda.py                           # Exploratory data analysis + plots
+│   ├── train.py                         # Model training & evaluation
+│   └── build_notebook.py                # Builds the walkthrough notebook
+├── outputs/                             # Generated plots and reports
+├── requirements.txt
+└── README.md
+```
 
 ---
 
 ## Quickstart
 
-### 1. Install dependencies
-
 ```bash
 pip install -r requirements.txt
-```
-
-### 2. Generate the dataset
-
-```bash
 python scripts/generate_data.py --n_samples 2000 --seed 42
-```
-
-### 3. Run EDA
-
-```bash
 python scripts/eda.py
-```
-
-### 4. Train and evaluate models
-
-```bash
 python scripts/train.py
 ```
 
-### 5. Or run the full notebook
-
-Open `notebooks/quality_prediction.ipynb` in Jupyter for the complete end-to-end walkthrough.
-
----
-
-## Key Results
-
-After training on 1,600 samples and evaluating on 400 held-out samples:
-
-| Model | ROC-AUC | F1 | CV-AUC (5-fold) |
-|---|---|---|---|
-| Logistic Regression | ~0.77 | ~0.80 | ~0.77 |
-| Random Forest | ~0.88 | ~0.86 | ~0.87 |
-| **Gradient Boosting** | **~0.90** | **~0.88** | **~0.89** |
-
-*Exact values depend on random seed; run `train.py` to reproduce.*
-
-**Top predictive features** (from tree-based importances):
-1. Green density
-2. Peak temperature
-3. Soak time
-4. Pitch viscosity
-5. Cycle number (equipment wear)
+Or open `notebooks/quality_prediction.ipynb` in Jupyter for the complete end-to-end walkthrough.
 
 ---
 
 ## Skills Demonstrated
 
+- Framing a quality problem as a predictive model and choosing the right success metric
 - Synthetic data generation with realistic causal structure
 - Exploratory data analysis with matplotlib
-- scikit-learn Pipeline construction
-- Multi-model comparison with cross-validation
-- ROC/AUC, F1, confusion matrix evaluation
-- Feature importance analysis
-- Clean, documented Python code
-
----
-
-## Requirements
-
-```
-pandas>=1.5
-numpy>=1.23
-scikit-learn>=1.2
-matplotlib>=3.6
-jupyter>=1.0
-```
+- scikit-learn Pipelines, multi-model comparison, and cross-validation
+- ROC/AUC, confusion matrix, and class-imbalance evaluation
+- Feature importance analysis to guide root cause investigation
 
 ---
 
